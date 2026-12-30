@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RehaBlade - Pantalla de Juego</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="/vendor/three.min.js"></script>
+    <!-- Cámara opcional (/game?camera=1): descarga MediaPipe y su modelo, y pide permiso de webcam.
+         El vídeo se procesa en el navegador y no se envía al servidor. -->
+    <script>
+    window._mediapipeReady = (async function() {
+        if (!new URLSearchParams(location.search).has('camera')) return null;
+        try {
+            const { PoseLandmarker, FilesetResolver } =
+                await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs');
+            const vision = await FilesetResolver.forVisionTasks(
+                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'
+            );
+            const poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+                baseOptions: {
+                    modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                    delegate: 'GPU'
+                },
+                runningMode: 'VIDEO',
+                numPoses: 1,
+            });
+            console.log('[MediaPipe] PoseLandmarker listo');
+            return poseLandmarker;
+        } catch(e) {
+            console.warn('[MediaPipe] No disponible:', e);
+            return null;
+        }
+    })();
+    </script>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Canvas Three.js -->
+        <canvas id="gameCanvas"></canvas>
+        <!-- Webcam oculta para MediaPipe -->
+        <video id="webcamVideo" autoplay playsinline muted style="display:none"></video>
+        <canvas id="poseCanvas" class="pose-preview"></canvas>
+
+        <!-- LOBBY OVERLAY -->
+        <div id="lobbyOverlay" class="lobby-overlay">
+            <div class="lobby-content">
+                <h2 class="lobby-title">REHABLADE</h2>
+                <p class="lobby-subtitle">Elige tu nivel de rehabilitación</p>
+                <div class="lobby-options">
+                    <div class="lobby-option" id="lobbyOpt-0">
+                        <svg class="option-icon-svg" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M30 8 C48 12, 54 32, 30 54 C6 32, 12 12, 30 8Z" fill="currentColor" opacity="0.85"/>
+                            <line x1="30" y1="12" x2="30" y2="50" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+                            <line x1="30" y1="26" x2="20" y2="21" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                            <line x1="30" y1="35" x2="18" y2="30" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                            <line x1="30" y1="26" x2="40" y2="21" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                            <line x1="30" y1="35" x2="42" y2="30" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                        </svg>
+                        <span class="option-label">Fácil</span>
+                    </div>
+                    <div class="lobby-option active" id="lobbyOpt-1">
+                        <svg class="option-icon-svg" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <polygon points="30,3 27,6 27.5,40 32.5,40 33,6" fill="currentColor"/>
+                            <rect x="14" y="40" width="32" height="5" rx="2" fill="currentColor"/>
+                            <rect x="26.5" y="45" width="7" height="13" rx="2.5" fill="currentColor" opacity="0.8"/>
+                        </svg>
+                        <span class="option-label">Normal</span>
+                    </div>
+                    <div class="lobby-option" id="lobbyOpt-2">
+                        <svg class="option-icon-svg" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M30 55 C14 55, 7 40, 12 27 C15 19, 22 16, 22 16 C21 25, 24 27, 27 23 C25 31, 29 34, 30 27 C31 34, 35 31, 33 23 C36 27, 39 25, 38 16 C38 16, 45 19, 48 27 C53 40, 46 55, 30 55Z" fill="currentColor"/>
+                            <path d="M30 50 C21 50, 17 42, 19 34 C21 28, 25 27, 26 27 C25 32, 28 34, 30 30 C32 34, 35 32, 34 27 C35 27, 39 28, 41 34 C43 42, 39 50, 30 50Z" fill="currentColor" opacity="0.5"/>
+                        </svg>
+                        <span class="option-label">Difícil</span>
+                    </div>
+                </div>
+                <p class="lobby-hint">Inclina el móvil para navegar</p>
+                <p class="lobby-hint-sub">Sacude con fuerza para confirmar</p>
+                <div class="lobby-waiting" id="lobbyWaiting">
+                    <span class="waiting-dot"></span>
+                    Esperando controlador...
+                </div>
+            </div>
+        </div>
+
+        <!-- FIN DE RONDA OVERLAY -->
+        <div id="endOverlay" class="end-overlay" style="display:none">
+            <div class="end-content">
+                <h2 class="end-title">FIN DE RONDA</h2>
+                <div class="end-score-display">
+                    <span class="end-score-label">Puntuación</span>
+                    <span class="end-score-value" id="endScoreValue">0</span>
+                </div>
+                <div class="end-hits-display">
+                    <span id="endHitsValue">0</span> golpes
+                </div>
+                <div class="end-options">
+                    <div class="end-option active" id="endOpt-0">
+                        <span class="option-label">Repetir</span>
+                    </div>
+                    <div class="end-option" id="endOpt-1">
+                        <span class="option-label">Menú</span>
+                    </div>
+                </div>
+                <p class="lobby-hint">Inclina para elegir · Sacude para confirmar</p>
+            </div>
+        </div>
+
+        <!-- Overlay UI -->
+        <div class="game-overlay">
+            <!-- Header -->
+            <header class="game-header">
+                <h1>REHABLADE</h1>
+                <p class="subtitle">Pantalla de Juego</p>
+                <div class="connection-status">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Conectado</span>
+                </div>
+            </header>
+
+            <!-- Timer -->
+            <div id="roundTimerHUD" class="round-timer-hud" style="display:none">
+                <span class="timer-label">Tiempo</span>
+                <span class="timer-value" id="roundTimerValue">1:00</span>
+            </div>
+
+            <!-- Score Widget -->
+            <div class="score-widget">
+                <div class="score-item">
+                    <span class="score-label">Puntos</span>
+                    <span class="score-value" id="playerScore">0</span>
+                </div>
+                <div class="score-item">
+                    <span class="hits-label">Golpes</span>
+                    <span class="hits-value" id="playerHits">0</span>
+                </div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div class="stats-panel">
+                <div class="stat-box">
+                    <span class="stat-label">FPS</span>
+                    <span class="stat-value" id="fpsValue">60</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Latencia</span>
+                    <span class="stat-value" id="pingValue">0ms</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Esferas</span>
+                    <span class="stat-value" id="sphereCount">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Estado</span>
+                    <span class="stat-value" id="gameState">LISTO</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/shared/constantes.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

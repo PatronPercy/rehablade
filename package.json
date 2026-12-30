@@ -1,0 +1,26 @@
+{
+  "name": "rehablade-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Juego de rehabilitación del brazo en dos pantallas, controlado con el móvil",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4",
+    "three": "^0.134.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.1",
+    "socket.io-client": "^4.8.4"
+  }
+}

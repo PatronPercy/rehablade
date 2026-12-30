@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RehaBlade - Controlador</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>RehaBlade</h1>
+            <p class="subtitle">Controlador Móvil</p>
+        </header>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <div class="status-item">
+                <span class="status-label">Conexión:</span>
+                <span class="status-value" id="connectionStatus">
+                    <span class="status-dot disconnected"></span>
+                    Desconectado
+                </span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Player ID:</span>
+                <span class="status-value" id="playerId">-</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Sala:</span>
+                <span class="status-value" id="roomName">-</span>
+            </div>
+        </section>
+
+        <!-- Sensor Data Section -->
+        <section class="sensor-section">
+            <h2>Datos del Sensor</h2>
+
+            <div class="sensor-display">
+                <div class="sensor-item">
+                    <div class="sensor-label">Ángulo</div>
+                    <div class="sensor-value" id="angleValue">0°</div>
+                    <div class="sensor-bar">
+                        <div class="sensor-bar-fill" id="angleBar"></div>
+                    </div>
+                </div>
+
+                <div class="sensor-item">
+                    <div class="sensor-label">Velocidad</div>
+                    <div class="sensor-value" id="velocityValue">0.0g</div>
+                    <div class="sensor-bar">
+                        <div class="sensor-bar-fill" id="velocityBar"></div>
+                    </div>
+                </div>
+
+                <div class="sensor-item">
+                    <div class="sensor-label">Frecuencia</div>
+                    <div class="sensor-value" id="frequencyValue">0 Hz</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls Section -->
+        <section class="controls-section">
+            <h2>Controles</h2>
+
+            <div class="button-grid">
+                <!-- Pause Button -->
+                <button class="btn btn-pause" id="pauseBtn" title="Pausar captura de sensores">
+                    <span class="btn-text">Pausa</span>
+                </button>
+
+                <!-- Calibrate Button -->
+                <button class="btn btn-calibrate" id="calibrateBtn" title="Calibrar sensores del dispositivo">
+                    <span class="btn-text">Calibrar</span>
+                </button>
+
+                <!-- Voice Recognition Button -->
+                <button class="btn btn-voice" id="voiceBtn" title="Activar reconocimiento de voz">
+                    <span class="btn-text">Voz</span>
+                </button>
+                <button class="btn btn-exit" id="exitBtn" title="Salir al menú principal">
+                    <span class="btn-text">Salir</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Stats Section -->
+        <section class="stats-section">
+            <h2>Estadísticas</h2>
+
+            <div class="stats-grid">
+                <div class="stat">
+                    <span class="stat-label">Golpes:</span>
+                    <span class="stat-value" id="hits">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Puntos:</span>
+                    <span class="stat-value" id="score">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Ping:</span>
+                    <span class="stat-value" id="ping">-</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Batería:</span>
+                    <span class="stat-value" id="battery">-</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Messages Section -->
+        <section class="messages-section">
+            <div class="message-box" id="messageBox"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Esperando conexión al servidor...</p>
+            <p class="version">v1.0.0 FASE 3</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/shared/constantes.js"></script>
+    <script src="js/controller.js"></script>
+    <script src="js/simulator.js"></script>
+</body>
+</html>
