@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - El móvil envía los ángulos y la velocidad 20 veces por segundo, promediados para reducir el ruido de los sensores.
-- El servidor empareja un móvil con una pantalla en cada sala, y valida y reenvía los eventos.
+- El servidor valida los eventos y los reenvía entre el móvil y la pantalla de una misma sala. La interfaz usa una sola sala, pensada para un móvil y una pantalla.
 - La pantalla dibuja la escena, detecta las colisiones y controla la ronda.
 - Cuatro tipos de esfera se distinguen por tamaño, puntos y velocidad necesaria. Tres niveles cambian la frecuencia con que aparece cada una.
 - Las órdenes de voz en español permiten pausar, calibrar y seleccionar.
@@ -57,7 +57,7 @@ npm test
 npm run lint
 ```
 
-12 pruebas arrancan el servidor real y comprueban el emparejamiento, el aislamiento de las salas, la validación de datos y los mensajes mal formados. También se jugó una ronda completa en un navegador real con el simulador, con una reconexión incluida. Esta versión **no** se ha vuelto a probar con un móvil físico, el control por voz ni la webcam.
+12 pruebas arrancan el servidor real y comprueban el emparejamiento, el aislamiento de las salas, la validación de datos y los mensajes mal formados. También se jugó una ronda completa en un navegador real con el simulador, con una reconexión incluida. Esta versión **no** se ha vuelto a probar con un móvil físico, el control por voz ni la webcam. Queda por comprobar con un móvil si la velocidad mínima de las esferas verdes es demasiado baja.
 
 ## Autoría
 

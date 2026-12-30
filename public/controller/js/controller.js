@@ -21,7 +21,6 @@
         MOVEMENT_CONFIG,
         CLIENT_ROLES,
         GAME_STATES,
-        DIFFICULTY_CONFIG,
         LOBBY_CONFIG,
     } = window.REHABLADE_CONSTANTS;
 
@@ -50,9 +49,6 @@
     let scoreCount = 0;
     let sendCount = 0;
     let lastFreqCheck = Date.now();
-
-    // Latencia (ping)
-    let pingStart = 0;
 
     // Referencias a elementos del DOM
     const dom = {
@@ -242,11 +238,6 @@
                 lastFreqCheck = now;
             }
 
-            // Ping
-            if (pingStart === 0) {
-                pingStart = Date.now();
-            }
-
             // Detección de selección en lobby / fin de ronda
             checkLobbySelect();
         }, MOVEMENT_CONFIG.SEND_INTERVAL);
@@ -297,11 +288,12 @@
 
     // Detectar sacudida para seleccionar en lobby / fin de ronda
     let lobbySelectCooldown = false;
+    let selectAllowedAt = 0; // margen para ver el resultado antes de elegir
 
     function checkLobbySelect() {
         if (currentGameState !== GAME_STATES.LOBBY &&
             currentGameState !== GAME_STATES.FIN_DE_RONDA) return;
-        if (lobbySelectCooldown) return;
+        if (lobbySelectCooldown || Date.now() < selectAllowedAt) return;
         if (currentVelocity < LOBBY_CONFIG.SELECT_VELOCITY) return;
 
         lobbySelectCooldown = true;
@@ -488,6 +480,15 @@
             reconnectionAttempts: Infinity,
         });
 
+        // Latencia: ida y vuelta al servidor cada 2 segundos
+        setInterval(() => {
+            if (!socket.connected) return;
+            const start = Date.now();
+            socket.emit('latency', () => {
+                if (dom.ping) dom.ping.textContent = (Date.now() - start) + 'ms';
+            });
+        }, 2000);
+
         socket.on('connect', () => {
             setConnectionState(true);
             socket.emit(SOCKET_EVENTS.CONTROLLER_CONNECT, {
@@ -520,12 +521,6 @@
 
             // Feedback háptico
             if (navigator.vibrate) navigator.vibrate(200);
-
-            // Latencia
-            if (pingStart > 0 && dom.ping) {
-                dom.ping.textContent = (Date.now() - pingStart) + 'ms';
-                pingStart = 0;
-            }
         });
 
         socket.on(SOCKET_EVENTS.CONTROLLER_CALIBRATED, () => {
@@ -535,6 +530,13 @@
         // Sincronización del estado del juego
         socket.on(SOCKET_EVENTS.GAME_STATE_CHANGE, (data) => {
             if (data && data.state) {
+                // Cada ronda empieza con los contadores a cero, como en la pantalla
+                if (data.state === GAME_STATES.EN_JUEGO && currentGameState !== GAME_STATES.EN_JUEGO) {
+                    hitsCount = 0;
+                    scoreCount = 0;
+                    if (dom.hits) dom.hits.textContent = 0;
+                    if (dom.score) dom.score.textContent = 0;
+                }
                 currentGameState = data.state;
                 lastSentOptionIndex = -1; // resetear para reenviar al cambiar estado
 
@@ -552,6 +554,7 @@
         // Fin de partida recibido
         socket.on(SOCKET_EVENTS.GAME_OVER, (_data) => {
             currentGameState = GAME_STATES.FIN_DE_RONDA;
+            selectAllowedAt = Date.now() + 2000;
             showMessage('Fin de ronda. Inclina para elegir acción.', 'info');
         });
     }

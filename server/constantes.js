@@ -22,12 +22,6 @@ const LOG_CONFIG = {
 
 //Timeouts
 const TIMEOUT_CONFIG = {
-    //Timeout para desconectar cliente inactivo (ms)
-    CLIENT_IDLE_TIMEOUT: 300000, // 5 minutos
-
-    //Intervalo para verificar clientes inactivos
-    IDLE_CHECK_INTERVAL: 60000, // 1 minuto
-
     //Timeout para limpiar rooms vacías
     ROOM_CLEANUP_INTERVAL: 30000, // 30 segundos
 };
@@ -131,7 +125,7 @@ const Validator = {
             errors.push('role inválido');
         }
 
-        if (data.room !== undefined && !/^[\w-]{1,32}$/.test(data.room)) {
+        if (data.room !== undefined && !(typeof data.room === 'string' && /^[\w-]{1,32}$/.test(data.room))) {
             errors.push('room inválida');
         }
 

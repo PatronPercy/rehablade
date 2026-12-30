@@ -37,9 +37,17 @@ io.on('connection', (socket) => {
     //Los datos llegan de la red: un mensaje vacío o de otro tipo no debe lanzar
     //una excepción, que detendría el proceso entero
     const on = (event, handler) => socket.on(event, (data) => {
-        const client = SERVER_STATE.clients.get(socket.id);
-        if (client) client.lastActivityTime = Date.now();
-        handler(data !== null && typeof data === 'object' ? data : {});
+        //Un campo que no se puede convertir a texto también lanza una excepción
+        try {
+            handler(data !== null && typeof data === 'object' ? data : {});
+        } catch (error) {
+            Logger.warn(`[${socket.id}] Mensaje descartado en ${event}: ${error.message}`);
+        }
+    });
+
+    //Eco para medir la latencia: el mando cronometra la respuesta
+    socket.on('latency', (reply) => {
+        if (typeof reply === 'function') reply();
     });
 
     //Evento: controller declara su rol
@@ -64,7 +72,6 @@ io.on('connection', (socket) => {
             role: 'controller',
             roomName: roomName,
             playerId: data.playerId || `controller_${Date.now()}`,
-            lastActivityTime: Date.now(),
         };
 
         SERVER_STATE.clients.set(socket.id, clientInfo);
@@ -120,7 +127,6 @@ io.on('connection', (socket) => {
             role: 'game',
             roomName: roomName,
             playerId: data.playerId || `game_${Date.now()}`,
-            lastActivityTime: Date.now(),
         };
 
         SERVER_STATE.clients.set(socket.id, clientInfo);
@@ -354,19 +360,6 @@ io.on('connection', (socket) => {
         });
     });
 });
-
-//MANTENIMIENTO: Verificar clientes inactivos cada IDLE_CHECK_INTERVAL
-setInterval(() => {
-    const now = Date.now();
-    const timeout = TIMEOUT_CONFIG.CLIENT_IDLE_TIMEOUT;
-
-    for (const [socketId, clientInfo] of SERVER_STATE.clients) {
-        if (now - clientInfo.lastActivityTime > timeout) {
-            Logger.warn(`⚠️ Cliente inactivo: ${socketId} (${clientInfo.roomName})`);
-            io.sockets.sockets.get(socketId)?.disconnect(true);
-        }
-    }
-}, TIMEOUT_CONFIG.IDLE_CHECK_INTERVAL);
 
 //Limpiar salas vacías cada ROOM_CLEANUP_INTERVAL
 setInterval(() => {

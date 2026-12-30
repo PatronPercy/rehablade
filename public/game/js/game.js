@@ -18,13 +18,11 @@
     // Constantes compartidas
     const {
         SOCKET_EVENTS,
-        MOVEMENT_CONFIG,
         COLLISION_CONFIG,
         CLIENT_ROLES,
         GAME_STATES,
         DIFFICULTY_CONFIG,
         LOBBY_CONFIG,
-        ROUND_CONFIG,
         SPHERE_TYPES,
         SWORD_CONFIG,
     } = window.REHABLADE_CONSTANTS;
@@ -795,8 +793,6 @@
         if (results.landmarks && results.landmarks.length > 0) {
             const lm = results.landmarks[0];
             const wrist    = lm[16]; // muñeca derecha
-            const elbow    = lm[14]; // codo derecho
-            const shoulder = lm[12]; // hombro derecho
 
             // Coordenadas espejadas (la webcam se ve como un espejo)
             const mx = 1 - wrist.x;

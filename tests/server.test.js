@@ -122,8 +122,15 @@ test('los mensajes vacíos o mal formados no paran el servidor', async () => {
         'game:over', 'game:reset', 'game:state-change',
     ];
     for (const event of events) {
-        for (const payload of [undefined, null, 7, 'text', []]) phone.emit(event, payload);
+        //El último tiene campos que no se pueden convertir a texto
+        const bad = { toString: 1, valueOf: 1 };
+        const hostile = { role: 'controller', room: bad, paused: bad, difficulty: bad, state: bad, sphereType: bad };
+        for (const payload of [undefined, null, 7, 'text', [], hostile]) phone.emit(event, payload);
     }
+    //Se usa el mismo móvil para que la respuesta llegue después de todos los mensajes
+    const answered = next(phone, 'controller:calibrated');
+    phone.emit('controller:calibrate');
+    await answered;
     await join('game', 'still-alive');
 });
 
